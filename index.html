@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A Special Letter For You</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #fff8d6 0%, #f3e5f5 52%, #ffe0e6 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    padding: 20px;
+  }
+
+  /* Big Moving Sunflower in the Background */
+  #bg-sunflower-wrap {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(88vw, 560px);
+    height: min(88vw, 560px);
+    pointer-events: none;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: sunflowerDrift 10s ease-in-out infinite;
+  }
+
+  #bg-sunflower {
+    width: 100%;
+    height: 100%;
+    opacity: 0.34;
+    transform-origin: center center;
+    animation: sunflowerSpin 34s linear infinite;
+  }
+
+  @keyframes sunflowerDrift {
+    0%, 100% {
+      transform: translate(-50%, -50%) translateY(0px) scale(1);
+    }
+    50% {
+      transform: translate(-50%, -50%) translateY(-16px) scale(1.04);
+    }
+  }
+
+  @keyframes sunflowerSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  #bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 440px;
+    min-height: 465px;
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 30px;
+    border: 2.5px solid #ce93d8;
+    box-shadow: 0 20px 50px rgba(106, 27, 154, 0.16), 0 0 0 5px rgba(255, 213, 79, 0.25);
+    padding: 28px 26px 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 24px;
+    border: 1.5px dashed rgba(229, 57, 53, 0.28);
+    pointer-events: none;
+  }
+
+  /* Progress Dots */
+  .dots {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    z-index: 2;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    background: #ede7f6;
+    border: 1px solid #d1c4e9;
+    transition: all 0.35s ease;
+  }
+
+  .dot.done {
+    background: #fbc02d;
+    border-color: #f9a825;
+  }
+
+  .dot.active {
+    width: 24px;
+    background: linear-gradient(90deg, #e53935, #8e24aa, #fbc02d);
+    border: none;
+  }
+
+  /* Icon & Flower Stage */
+  .icon-stage {
+    position: relative;
+    width: 190px;
+    height: 125px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 6px 0;
+    z-index: 2;
+  }
+
+  .corner-flower {
+    position: absolute;
+    pointer-events: none;
+    z-index: 3;
+    animation: sway 3.2s ease-in-out infinite;
+  }
+
+  .corner-flower.tl {
+    top: 10px;
+    left: 12px;
+    animation-delay: 0s;
+  }
+
+  .corner-flower.tr {
+    top: 10px;
+    right: 12px;
+    animation-delay: 0.8s;
+  }
+
+  .corner-flower.bl {
+    bottom: 10px;
+    left: 14px;
+    animation-delay: 1.5s;
+  }
+
+  .corner-flower.br {
+    bottom: 10px;
+    right: 14px;
+    animation-delay: 2.2s;
+  }
+
+  @keyframes sway {
+    0%, 100% { transform: rotate(-6deg) scale(1); }
+    50% { transform: rotate(7deg) scale(1.08); }
+  }
+
+  .aura {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 213, 79, 0.45) 0%, rgba(142, 36, 170, 0.22) 55%, rgba(229, 57, 53, 0) 75%);
+    animation: pulse 1.5s infinite ease-in-out;
+    display: none;
+  }
+
+  .pulse-anim {
+    animation: pulse 1.5s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(0.95); }
+    50% { transform: scale(1.13); }
+  }
+
+  /* Text Content */
+  .content-box {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    padding: 0 6px;
+    z-index: 2;
+  }
+
+  .fade-out {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 24px;
+    background: linear-gradient(90deg, #d32f2f, #7b1fa2, #f57f17);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 14px;
+    line-height: 1.25;
+  }
+
+  p {
+    font-size: 15.5px;
+    color: #311b47;
+    line-height: 1.6;
+    white-space: pre-line;
+  }
+
+  /* Buttons */
+  .btn-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 22px;
+    min-height: 48px;
+    width: 100%;
+    z-index: 2;
+  }
+
+  button {
+    border: none;
+    border-radius: 25px;
+    padding: 13px 26px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    user-select: none;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+
+  #next-btn {
+    background: linear-gradient(135deg, #e53935 0%, #8e24aa 65%, #f9a825 100%);
+    box-shadow: 0 7px 20px rgba(142, 36, 170, 0.32);
+    z-index: 3;
+  }
+
+  #no-btn {
+    background: linear-gradient(135deg, #7e57c2, #5e35b1);
+    box-shadow: 0 4px 12px rgba(94, 53, 177, 0.25);
+    display: none;
+    z-index: 4;
+    transition: left 0.22s ease, top 0.22s ease;
+  }
+</style>
+</head>
+<body>
+
+<div id="bg-sunflower-wrap" aria-hidden="true">
+  <svg id="bg-sunflower" viewBox="0 0 400 400">
+    <!-- Outer Yellow & Violet Petals -->
+    <g id="sunflower-petals"></g>
+    <!-- Inner Red & Gold Ring -->
+    <circle cx="200" cy="200" r="78" fill="#8e24aa" stroke="#ffd54f" stroke-width="6"/>
+    <circle cx="200" cy="200" r="62" fill="#e53935" stroke="#ffb300" stroke-width="4"/>
+    <circle cx="200" cy="200" r="44" fill="#5d4037"/>
+    <!-- Seed Pattern -->
+    <g id="sunflower-seeds" fill="#ffd54f"></g>
+  </svg>
+</div>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="card" id="card">
+  <!-- Corner Flowers Visible From the Start -->
+  <svg class="corner-flower tl" width="38" height="38" viewBox="0 0 40 40">
+    <circle cx="20" cy="9" r="7" fill="#ffd54f"/>
+    <circle cx="31" cy="17" r="7" fill="#ffca28"/>
+    <circle cx="27" cy="30" r="7" fill="#ffb300"/>
+    <circle cx="13" cy="30" r="7" fill="#ffca28"/>
+    <circle cx="9" cy="17" r="7" fill="#ffd54f"/>
+    <circle cx="20" cy="20" r="6.5" fill="#e53935"/>
+  </svg>
+
+  <svg class="corner-flower tr" width="38" height="38" viewBox="0 0 40 40">
+    <circle cx="20" cy="9" r="7" fill="#ab47bc"/>
+    <circle cx="31" cy="17" r="7" fill="#9c27b0"/>
+    <circle cx="27" cy="30" r="7" fill="#7b1fa2"/>
+    <circle cx="13" cy="30" r="7" fill="#9c27b0"/>
+    <circle cx="9" cy="17" r="7" fill="#ab47bc"/>
+    <circle cx="20" cy="20" r="6.5" fill="#fbc02d"/>
+  </svg>
+
+  <svg class="corner-flower bl" width="36" height="36" viewBox="0 0 40 40">
+    <circle cx="20" cy="9" r="7" fill="#ef5350"/>
+    <circle cx="31" cy="17" r="7" fill="#e53935"/>
+    <circle cx="27" cy="30" r="7" fill="#c62828"/>
+    <circle cx="13" cy="30" r="7" fill="#e53935"/>
+    <circle cx="9" cy="17" r="7" fill="#ef5350"/>
+    <circle cx="20" cy="20" r="6.5" fill="#ffee58"/>
+  </svg>
+
+  <svg class="corner-flower br" width="36" height="36" viewBox="0 0 40 40">
+    <circle cx="20" cy="9" r="7" fill="#ffd54f"/>
+    <circle cx="31" cy="17" r="7" fill="#ba68c8"/>
+    <circle cx="27" cy="30" r="7" fill="#e53935"/>
+    <circle cx="13" cy="30" r="7" fill="#ba68c8"/>
+    <circle cx="9" cy="17" r="7" fill="#ffd54f"/>
+    <circle cx="20" cy="20" r="6.5" fill="#8e24aa"/>
+  </svg>
+
+  <div class="dots" id="dots">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <div class="icon-stage">
+    <div class="aura" id="aura"></div>
+    <div id="icon-container"></div>
+  </div>
+
+  <div class="content-box" id="content-box">
+    <h1 id="title">You've Got a Special Letter</h1>
+    <p id="message">Someone took the time to write something just for you.
+Tap below to break the wax seal.</p>
+  </div>
+
+  <div class="btn-group" id="btn-group">
+    <button id="next-btn">Open Envelope</button>
+    <button id="no-btn">No</button>
+  </div>
+</div>
+
+<script>
+  // Build Big Background Sunflower Petals & Seeds
+  (function buildSunflower() {
+    const petalsGroup = document.getElementById("sunflower-petals");
+    const seedsGroup = document.getElementById("sunflower-seeds");
+    const petalCount = 20;
+
+    for (let i = 0; i < petalCount; i++) {
+      const angle = (i * 360) / petalCount;
+      const color = i % 4 === 0 ? "#ab47bc" : i % 2 === 0 ? "#ffd54f" : "#fbc02d";
+      const petal = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+      petal.setAttribute("cx", "200");
+      petal.setAttribute("cy", "46");
+      petal.setAttribute("rx", "22");
+      petal.setAttribute("ry", "44");
+      petal.setAttribute("fill", color);
+      petal.setAttribute("transform", `rotate(${angle} 200 200)`);
+      petalsGroup.appendChild(petal);
+    }
+
+    for (let ring = 1; ring <= 3; ring++) {
+      const count = ring * 8;
+      const radius = ring * 11;
+      for (let j = 0; j < count; j++) {
+        const a = (j * Math.PI * 2) / count + ring * 0.3;
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", (200 + Math.cos(a) * radius).toFixed(1));
+        dot.setAttribute("cy", (200 + Math.sin(a) * radius).toFixed(1));
+        dot.setAttribute("r", "2.6");
+        seedsGroup.appendChild(dot);
+      }
+    }
+  })();
+
+  const TITLES = [
+    "You've Got a Special Letter",
+    "Hi LJ",
+    "A Little Note For You...",
+    "Before Anything Else...",
+    "The Real Reason I Made This...",
+    "Can I Court You?"
+  ];
+
+  const MESSAGES = [
+    "Someone took the time to write something just for you.\nTap below to break the wax seal.",
+    "Seeing your name alone brings a soft smile to my face. You have such a sweet, genuine warmth that makes everything around you feel lighter.",
+    "Hey! I just wanted to start by saying that every time we talk or spend time together, my day instantly gets a whole lot brighter.",
+    "At first, I thought it was just simple admiration... but the more I got to know you, the more I realized how genuinely amazing you are.",
+    "My heart beats a little faster whenever you're around, and I don't want to keep this feeling to myself anymore. So I have one honest question...",
+    "No pressure and no rush—I just want the chance to show you how much you mean to me, one day at a time.\n\nWill you let me court you?"
+  ];
+
+  const BUTTON_TEXTS = [
+    "Open Envelope",
+    "Next...",
+    "Read More...",
+    "Keep Going...",
+    "See the Question",
+    "Yes, you can!"
+  ];
+
+  const NO_TEXTS = [
+    "No",
+    "Are you sure?",
+    "Think again!",
+    "Wrong button!",
+    "Nice try!",
+    "Catch me first!"
+  ];
+
+  const ICONS = [
+    // 0: Sealed Envelope Framed by Yellow, Violet & Red Flowers
+    `<svg width="175" height="96" viewBox="0 0 175 96">
+      <circle cx="22" cy="24" r="7" fill="#ffd54f"/>
+      <circle cx="32" cy="31" r="7" fill="#ffca28"/>
+      <circle cx="29" cy="42" r="7" fill="#ffb300"/>
+      <circle cx="17" cy="42" r="7" fill="#ffca28"/>
+      <circle cx="14" cy="31" r="7" fill="#ffd54f"/>
+      <circle cx="23" cy="33" r="5" fill="#e53935"/>
+
+      <circle cx="152" cy="24" r="7" fill="#ab47bc"/>
+      <circle cx="162" cy="31" r="7" fill="#9c27b0"/>
+      <circle cx="159" cy="42" r="7" fill="#7b1fa2"/>
+      <circle cx="147" cy="42" r="7" fill="#9c27b0"/>
+      <circle cx="144" cy="31" r="7" fill="#ab47bc"/>
+      <circle cx="153" cy="33" r="5" fill="#fbc02d"/>
+
+      <rect x="34" y="12" width="106" height="72" rx="12" fill="#fff9e6" stroke="#8e24aa" stroke-width="2.5"/>
+      <path d="M35 14 L87 52 L139 14" fill="none" stroke="#8e24aa" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M35 82 L68 46 M139 82 L106 46" stroke="#fbc02d" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M87 64 C87 64 72 53 72 43 C72 38 76 35 80 35 C83 35 85 37 87 39 C89 37 91 35 94 35 C98 35 102 38 102 43 C102 53 87 64 87 64 Z" fill="#e53935"/>
+    </svg>`,
+
+    // 1: Sweet Greeting — Red Heart + Yellow & Violet Blooms
+    `<svg class="pulse-anim" width="150" height="90" viewBox="0 0 150 90">
+      <circle cx="24" cy="45" r="9" fill="#ffd54f"/>
+      <circle cx="33" cy="38" r="9" fill="#ffca28"/>
+      <circle cx="33" cy="52" r="9" fill="#ffb300"/>
+      <circle cx="24" cy="45" r="5.5" fill="#e53935"/>
+
+      <circle cx="126" cy="45" r="9" fill="#ab47bc"/>
+      <circle cx="117" cy="38" r="9" fill="#8e24aa"/>
+      <circle cx="117" cy="52" r="9" fill="#6a1b9a"/>
+      <circle cx="126" cy="45" r="5.5" fill="#fbc02d"/>
+
+      <path d="M75 76 C75 76 46 57 46 37 C46 27 54 20 63 20 C68 20 72 23 75 28 C78 23 82 20 87 20 C96 20 104 27 104 37 C104 57 75 76 75 76 Z" fill="#e53935"/>
+    </svg>`,
+
+    // 2: Red Heart + Yellow & Violet Blooms
+    `<svg class="pulse-anim" width="150" height="90" viewBox="0 0 150 90">
+      <circle cx="24" cy="45" r="9" fill="#ffd54f"/>
+      <circle cx="33" cy="38" r="9" fill="#ffca28"/>
+      <circle cx="33" cy="52" r="9" fill="#ffb300"/>
+      <circle cx="24" cy="45" r="5.5" fill="#e53935"/>
+
+      <circle cx="126" cy="45" r="9" fill="#ab47bc"/>
+      <circle cx="117" cy="38" r="9" fill="#8e24aa"/>
+      <circle cx="117" cy="52" r="9" fill="#6a1b9a"/>
+      <circle cx="126" cy="45" r="5.5" fill="#fbc02d"/>
+
+      <path d="M75 76 C75 76 46 57 46 37 C46 27 54 20 63 20 C68 20 72 23 75 28 C78 23 82 20 87 20 C96 20 104 27 104 37 C104 57 75 76 75 76 Z" fill="#e53935"/>
+    </svg>`,
+
+    // 3: Violet & Yellow Blossom Heart
+    `<svg class="pulse-anim" width="155" height="92" viewBox="0 0 155 92">
+      <path d="M77 78 C77 78 48 58 48 38 C48 27 56 20 65 20 C70 20 74 23 77 28 C80 23 84 20 89 20 C98 20 106 27 106 38 C106 58 77 78 77 78 Z" fill="#8e24aa"/>
+      <circle cx="22" cy="22" r="8" fill="#ffd54f"/>
+      <circle cx="30" cy="28" r="8" fill="#fbc02d"/>
+      <circle cx="22" cy="22" r="4.5" fill="#e53935"/>
+      <circle cx="132" cy="24" r="8" fill="#e53935"/>
+      <circle cx="124" cy="30" r="8" fill="#d32f2f"/>
+      <circle cx="132" cy="24" r="4.5" fill="#ffd54f"/>
+      <circle cx="126" cy="66" r="7" fill="#ffd54f"/>
+      <circle cx="126" cy="66" r="4" fill="#8e24aa"/>
+    </svg>`,
+
+    // 4: Red & Violet Twin Hearts with Golden Petals
+    `<svg class="pulse-anim" width="150" height="90" viewBox="0 0 150 90">
+      <path d="M58 72 C58 72 32 54 32 36 C32 26 39 20 47 20 C52 20 56 23 58 27 C60 23 64 20 69 20 C77 20 84 26 84 36 C84 54 58 72 58 72 Z" fill="#e53935"/>
+      <path d="M90 66 C90 66 64 48 64 30 C64 20 71 14 79 14 C84 14 88 17 90 21 C92 17 96 14 101 14 C109 14 116 20 116 30 C116 48 90 66 90 66 Z" fill="#8e24aa"/>
+      <circle cx="18" cy="48" r="7" fill="#ffd54f"/>
+      <circle cx="132" cy="46" r="7" fill="#fbc02d"/>
+    </svg>`,
+
+    // 5: Question Stage — Red Heart Surrounded by Yellow & Violet Flowers
+    `<svg class="pulse-anim" width="165" height="96" viewBox="0 0 165 96">
+      <path d="M82 82 C82 82 50 61 50 38 C50 27 58 20 68 20 C74 20 79 24 82 29 C85 24 90 20 96 20 C106 20 114 27 114 38 C114 61 82 82 82 82 Z" fill="#e53935"/>
+      <circle cx="22" cy="24" r="8" fill="#ffd54f"/>
+      <circle cx="30" cy="32" r="8" fill="#ffb300"/>
+      <circle cx="22" cy="24" r="4.5" fill="#8e24aa"/>
+      <circle cx="142" cy="24" r="8" fill="#ab47bc"/>
+      <circle cx="134" cy="32" r="8" fill="#7b1fa2"/>
+      <circle cx="142" cy="24" r="4.5" fill="#ffd54f"/>
+      <circle cx="25" cy="68" r="7" fill="#9c27b0"/>
+      <circle cx="140" cy="68" r="7" fill="#ffd54f"/>
+    </svg>`,
+
+    // 6: Grand Flower Bouquet & Celebration Burst (Red, Yellow & Violet)
+    `<svg class="pulse-anim" width="175" height="102" viewBox="0 0 175 102">
+      <path d="M87 56 L66 96 M87 56 L87 98 M87 56 L108 96" stroke="#43a047" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="64" cy="82" rx="10" ry="5" transform="rotate(-28 64 82)" fill="#66bb6a"/>
+      <ellipse cx="110" cy="82" rx="10" ry="5" transform="rotate(28 110 82)" fill="#66bb6a"/>
+
+      <circle cx="52" cy="40" r="8" fill="#ffd54f"/>
+      <circle cx="62" cy="34" r="8" fill="#ffca28"/>
+      <circle cx="66" cy="45" r="8" fill="#fbc02d"/>
+      <circle cx="56" cy="52" r="8" fill="#ffca28"/>
+      <circle cx="48" cy="47" r="8" fill="#ffd54f"/>
+      <circle cx="57" cy="43" r="6" fill="#e53935"/>
+
+      <circle cx="118" cy="40" r="8" fill="#ab47bc"/>
+      <circle cx="128" cy="34" r="8" fill="#9c27b0"/>
+      <circle cx="132" cy="45" r="8" fill="#7b1fa2"/>
+      <circle cx="122" cy="52" r="8" fill="#9c27b0"/>
+      <circle cx="114" cy="47" r="8" fill="#ab47bc"/>
+      <circle cx="123" cy="43" r="6" fill="#fbc02d"/>
+
+      <circle cx="87" cy="24" r="9" fill="#ef5350"/>
+      <circle cx="99" cy="31" r="9" fill="#e53935"/>
+      <circle cx="95" cy="44" r="9" fill="#c62828"/>
+      <circle cx="79" cy="44" r="9" fill="#e53935"/>
+      <circle cx="75" cy="31" r="9" fill="#ef5350"/>
+      <circle cx="87" cy="34" r="7" fill="#ffd54f"/>
+
+      <circle cx="24" cy="24" r="6" fill="#fbc02d"/>
+      <circle cx="150" cy="24" r="6" fill="#8e24aa"/>
+      <circle cx="30" cy="64" r="6" fill="#e53935"/>
+      <circle cx="145" cy="64" r="6" fill="#fbc02d"/>
+    </svg>`
+  ];
+
+  let step = 0;
+  let noIndex = 0;
+  let celebrating = false;
+
+  const iconContainer = document.getElementById("icon-container");
+  const aura = document.getElementById("aura");
+  const titleEl = document.getElementById("title");
+  const msgEl = document.getElementById("message");
+  const contentBox = document.getElementById("content-box");
+  const nextBtn = document.getElementById("next-btn");
+  const noBtn = document.getElementById("no-btn");
+  const card = document.getElementById("card");
+  const dots = document.querySelectorAll(".dot");
+
+  iconContainer.innerHTML = ICONS[0];
+
+  function updateDots() {
+    dots.forEach((dot, idx) => {
+      dot.className = "dot";
+      if (idx === Math.min(step, dots.length - 1)) {
+        dot.classList.add("active");
+      } else if (idx < step) {
+        dot.classList.add("done");
+      }
+    });
+  }
+
+  nextBtn.addEventListener("click", () => {
+    contentBox.classList.add("fade-out");
+
+    setTimeout(() => {
+      if (step < TITLES.length - 1) {
+        step++;
+        aura.style.display = "block";
+        iconContainer.innerHTML = ICONS[step];
+        titleEl.textContent = TITLES[step];
+        msgEl.textContent = MESSAGES[step];
+        nextBtn.textContent = BUTTON_TEXTS[step];
+        updateDots();
+
+        if (step === TITLES.length - 1) {
+          titleEl.style.fontSize = "28px";
+          noBtn.style.display = "inline-block";
+        }
+      } else {
+        step = 6;
+        celebrating = true;
+        spawnConfetti();
+        iconContainer.innerHTML = ICONS[6];
+        noBtn.style.display = "none";
+        nextBtn.style.display = "none";
+        titleEl.style.fontSize = "24px";
+        titleEl.textContent = "You Made My Day!";
+        msgEl.textContent = "Thank you for giving me a chance!\n\nI promise to take things at a pace you're comfortable with, communicate honestly, and make you smile every chance I get.";
+      }
+      contentBox.classList.remove("fade-out");
+    }, 220);
+  });
+
+  function dodgeNoButton(e) {
+    if (e) e.preventDefault();
+    noIndex = (noIndex + 1) % NO_TEXTS.length;
+    noBtn.textContent = NO_TEXTS[noIndex];
+    noBtn.style.position = "absolute";
+
+    const maxX = card.clientWidth - noBtn.offsetWidth - 24;
+    const maxY = card.clientHeight - noBtn.offsetHeight - 24;
+    const randX = Math.max(24, Math.floor(Math.random() * maxX));
+    const randY = Math.max(220, Math.floor(Math.random() * maxY));
+
+    noBtn.style.left = randX + "px";
+    noBtn.style.top = randY + "px";
+  }
+
+  noBtn.addEventListener("mouseenter", dodgeNoButton);
+  noBtn.addEventListener("touchstart", dodgeNoButton, { passive: false });
+  noBtn.addEventListener("click", dodgeNoButton);
+
+  // Floating Flowers & Confetti Canvas Animation (Yellow, Violet, Red)
+  const canvas = document.getElementById("bg-canvas");
+  const ctx = canvas.getContext("2d");
+  let w, h;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const PALETTE = [
+    { petal: "#ffd54f", center: "#e53935" },
+    { petal: "#ab47bc", center: "#fbc02d" },
+    { petal: "#ef5350", center: "#ffee58" },
+    { petal: "#7b1fa2", center: "#ffd54f" }
+  ];
+
+  const bgFlowers = Array.from({ length: 24 }, () => {
+    const scheme = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    return {
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      size: 9 + Math.random() * 11,
+      speed: 0.45 + Math.random() * 0.85,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.02,
+      alpha: 0.28 + Math.random() * 0.25,
+      petal: scheme.petal,
+      center: scheme.center
+    };
+  });
+
+  let confetti = [];
+  function spawnConfetti() {
+    const colors = ["#e53935", "#fdd835", "#8e24aa", "#ff7043", "#ab47bc", "#fbc02d"];
+    confetti = Array.from({ length: 100 }, () => ({
+      x: Math.random() * w,
+      y: -Math.random() * h * 0.5,
+      vx: (Math.random() - 0.5) * 2.8,
+      vy: 2 + Math.random() * 3.2,
+      size: 7 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+  }
+
+  function drawFlower(f) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.angle);
+
+    const petalDist = f.size * 0.55;
+    const petalRadius = f.size * 0.42;
+    ctx.fillStyle = f.petal;
+
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * petalDist, Math.sin(a) * petalDist, petalRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = f.center;
+    ctx.beginPath();
+    ctx.arc(0, 0, f.size * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+
+    bgFlowers.forEach(f => {
+      f.y -= f.speed;
+      f.x += Math.sin(f.y * 0.022) * 0.45;
+      f.angle += f.spin;
+      if (f.y < -30) {
+        f.y = h + 30;
+        f.x = Math.random() * w;
+      }
+      drawFlower(f);
+    });
+
+    if (celebrating) {
+      confetti.forEach(c => {
+        c.y += c.vy;
+        c.x += c.vx;
+        if (c.y > h) {
+          c.y = -15;
+          c.x = Math.random() * w;
+        }
+        ctx.fillStyle = c.color;
+        ctx.fillRect(c.x, c.y, c.size, c.size * 0.6);
+      });
+    }
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+</script>
+</body>
+</html>
